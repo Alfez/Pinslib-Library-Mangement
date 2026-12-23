@@ -1,0 +1,33 @@
+{
+  "summary": "Frontend-only testing of new Privacy Policy and Terms & Conditions pages, landing directory repositioning, and support (phone/WhatsApp/email) links across all footers and legal contact sections. 34/36 checks passed. Two issues found: (1) deep-link and TOC-anchor scrolling on legal pages does not land on the correct section (scroll happens partially but section still far below viewport); (2) minor: directory sits flush with header bottom (top == header.bottom) which is expected but worth noting. All support links (tel/WhatsApp/mailto) verified across landing-footer, privacy-footer, terms-footer, privacy-contact-support, terms-contact-support with correct href/target/rel. Document titles, Last-updated date (24 September 2026), NavLink policy switching with scroll-to-top, /#directory navigation from terms contact section, mobile toggle presence, and no horizontal overflow at 390px & 320px all verified. No duplicate test IDs. Directory search inputs and search button confirmed present; clear button appears after typing (correct behavior).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "LegalPage",
+        "issue": "Deep-link (#privacy-payment-history) on refresh AND desktop TOC anchor clicks do not scroll section to top of viewport. On direct load of /privacy-policy#privacy-payment-history, window.scrollY=617 but section boundingClientRect.y=1381.5 (should be ~112 with scroll-mt-28 and sticky header ~60px). On desktop TOC click for 'updates', section y=3222.5 after 1.5s wait (no scroll observed). Root cause hypothesis: TOC anchors are plain <a href='#...'> so React-router useLocation may not trigger the useEffect on hash change (BrowserRouter often ignores same-path hash-only navigation); browser-native anchor scroll ignores scroll-margin-top on some rendering. Recommend: intercept TOC clicks with e.preventDefault + navigate({hash}) or manually call element.scrollIntoView; and in the mount-time useEffect wait a tick (requestAnimationFrame) before scrolling, and set window.scrollTo(0, target.offsetTop - headerHeight) for reliable positioning.",
+        "selector": "[data-testid='privacy-toc-desktop-*'], hash routes /privacy-policy#..., /terms-and-conditions#...",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix deep-link + TOC scroll behavior on LegalPage. useEffect on [pathname, hash] and/or explicit TOC click handler must reliably scroll target section to below sticky header. Consider requestAnimationFrame + window.scrollTo using target.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET (~ 96-112px), and add onClick to Contents anchors that pushes hash via navigate() so useLocation updates in a BrowserRouter SPA."
+  ],
+  "critical_code_review_comments": [
+    "LegalPage useEffect scroll logic relies on scroll-mt-28 + scrollIntoView({block:'start'}). This is unreliable in SPA when hash changes without pathname change (hash-only anchor clicks may not always retrigger useEffect if referential equality). Prefer an explicit onClick handler on Contents anchors calling navigate(`${pathname}#${id}`) and a scroll routine using window.scrollTo with a manual header offset.",
+    "Legal content is Pinslib-specific and appropriately discloses cross-library payment history, public reviews, PostHog analytics/session replay, QR camera permission, and manual/offline payment records without falsely promising Cashfree/online checkout or legal compliance. No invented legal entity/address included. Good.",
+    "PublicFooter WhatsApp link correctly uses target=_blank with rel='noopener noreferrer'. Phone visible label '+91 70678 95118' matches href tel:+917067895118. Email support@pinsecacademy.com correct across all six locations."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "94% (34/36 checks passed)"},
+  "test_credentials": "N/A - all tested flows are anonymous public pages",
+  "seed_data_creation": "None - one existing Pinsec Academy Library seed used for verification only",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Only remaining bug is legal-page deep-link/TOC scroll positioning. All support links, testids, footers, mobile layout, /#directory back-navigation and NavLink switching verified. If main agent fixes scroll: retest with (a) direct load /privacy-policy#privacy-payment-history should place section within top ~150px of viewport; (b) clicking privacy-toc-desktop-updates should scroll updates section to top ~150px; (c) same for /terms-and-conditions#terms-billing.",
+  "rca of the issue": "Deep-link scroll: LegalPage.js lines 59-67 useEffect calls target.scrollIntoView({block:'start'}) which respects scroll-margin-top but only fires once at mount; browser's native hash-scroll may happen first and then the effect may not adjust further reliably (observed partial scroll to y=617 while section remained at 1381.5). TOC anchors are `<a href='#privacy-...'>` so browser handles them natively; if useLocation hash update triggers React re-render, useEffect should re-run, but empirical result shows no additional scroll adjustment. Suggested mitigation: (1) intercept TOC anchor click, preventDefault, then navigate to update hash and manually scroll via window.scrollTo({top: target.offsetTop - 96, behavior: 'smooth'}); (2) in mount useEffect wrap scroll in requestAnimationFrame(() => requestAnimationFrame(...)) to allow layout, then use scrollTo with computed offset."
+}

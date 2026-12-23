@@ -1,0 +1,33 @@
+{
+  "summary": "Frontend-only read-only verification (plus curl of sitemap/robots/APKs) of: app-download popup, mobile owner/student nav drawers, owner stat tiles, mobile student-detail modal, WhatsApp/Call fee reminders, and SEO pages. All requested checks PASSED. No data was created/edited/paid (only View, dropdowns and window.open interception used).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Install prompt (owner/student, mobile)", "issues": ["Sonner 'Welcome back' toast (bottom) overlaps the install banner for a few seconds after login", "Banner on desktop is a fixed bottom card covering table rows in Students list until dismissed (acceptable, but consider smaller footprint on lg)", "Student portal banner uses orange btn-owner while student theme is green (#047857)"]},
+      {"screen": "Student detail modal (mobile 390)", "issues": ["Fee Submission Track Record table cut off at right (Status column clipped; needs visible horizontal scroll hint)", "Joining date uses native browser date input (mm/dd/yyyy) instead of shadcn calendar"]},
+      {"screen": "Owner desktop tab bar (1920)", "issues": ["13 tabs overflow; 'Library Profile' truncated and 'Billing & Support' hidden off-screen (horizontal scroll only, no affordance)"]},
+      {"screen": "Owner stat tiles mobile", "issues": ["Row 2 tiles (135px) taller than row 1 (119px) due to wrapping subtitle - cosmetic only"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: offset install banner above toasts or delay it until toast clears",
+    "Optional: make fee table in StudentDetailModal scroll-hinted / stacked on mobile",
+    "Optional: give /login its own useSeo (noindex) - currently inherits homepage title and canonical https://pinslib.in/",
+    "Optional: index.css defines .modal-backdrop twice (lines ~92 and ~113) - remove the first duplicate"
+  ],
+  "critical_code_review_comments": [
+    "StudentContactActions: short message in list rows relies on student.pending_dues (fees not passed) - works since /api/students returns pending_dues; full message fetches /detail - OK",
+    "wa.me redirects to api.whatsapp.com/send in real browser; intercepted window.open URL is https://wa.me/91XXXXXXXXXX?text=... as required",
+    "InstallPrompt initial state inApp=true then effect flips - correct to avoid flash inside Android app",
+    "JSON-LD from index.html uses @graph (no top-level @type) - valid"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (sitemap curl 100%)", "frontend": "100%"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Verified: banner on /admin ('Get the Pinslib Owner app', /downloads/pinslib-owner.apk) and /student ('Get the Pinslib Library app', /downloads/pinslib-library.apk), absent on / and /login, close sets sessionStorage pinslib_app_popup_dismissed=1, persists across reload, reappears in new context; APKs 200 application/vnd.android.package-archive. Mobile 390: stats 2x2, tabbar hidden, admin drawer has 13 items, selecting students closes drawer and updates admin-drawer-current. 42 student rows all with tel:+91XXXXXXXXXX, 0 'No mobile' (not exercised). Demo Student (user_acbd6bec2c70) dues Rs 1000: short text 'Rs 1000' + library name; full lists Oct/Nov 2026 Rs 500 with due dates and 'Total pending: Rs 1000'. Modal full-screen, close header sticky after scroll (backdrop scrolls, window.scrollY stays 0, body overflow hidden), modal header has call/whatsapp. Student drawer items overview/messages/complaints/review switch tabs. SEO: unique titles/descriptions/canonical for /, /library-management-software, /study-libraries, /study-libraries/uttar-pradesh (BreadcrumbList), /library/PINSEC-4821 (Library); 36 state links; UP shows Pinsec, Kerala empty; /study-libraries/narnia redirects. Sitemap 43 urls (6 static + 36 states + 1 library). robots.txt lists both /sitemap.xml (sitemapindex) and /api/public/sitemap.xml. /login?mode=owner shows owner register form."
+}

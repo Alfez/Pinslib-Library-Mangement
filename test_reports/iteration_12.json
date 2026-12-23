@@ -1,0 +1,35 @@
+{
+  "summary": "Frontend-only mobile overflow + Add-to-Home-Screen test on preview (Chromium with iPhone Safari UA 390x844 and Android Chrome UA 360x800, plus desktop 1920). Owner sheeba was logged in with the phone gate bypassed by page.route injecting phone into /api/auth/me and /api/auth/login responses; no phone saved, no data changed. RESULTS: notifications-panel is fully on screen (390: x=12 w=366 right=378; 360: x=12 w=336 right=348) and text wraps. For all 14 owner sections (Seats, Students, Approvals, Fees, Staff, Activity Log, QR, Day Register, Books, Balance Sheet, Messages, Complaints, Library Profile, Billing & Support) and all 4 student tabs (Home, Messages, Complaints, Rate), documentElement.scrollWidth equals innerWidth at both widths. No visible element sits outside the viewport and nothing is clipped by an overflow:hidden parent. Tables render as label/value cards (owner-payments-table, Fee Ledger, student-fee-table). The Billing empty state was forced by intercepting GET /api/owner/subscription with payments=[]. Its td[colspan] is display:block with normal white-space, 302px wide inside the 360px screen, and the full text 'No payments recorded yet. Platform admin will record them once received.' shows. install-app-btn is visible in the owner and student headers on mobile and hidden at 1920 (lg:hidden). iPhone UA shows install-ios-steps and no APK link. Android UA shows install-android-steps (beforeinstallprompt does not fire in headless) and install-download-apk: owner /downloads/pinslib-owner.apk, student /downloads/pinslib-library.apk, both served as application/vnd.android.package-archive. install-app-close removes the sheet. The onboarding tour (auto-open and tour-open-btn), header and bottom nav (360x62) fit at 360 without overflow. Limitation: this was not run on real WebKit/iOS Safari (only Chromium is available). The fixed notifications panel depends on the header's backdrop-filter acting as its containing block, so it should be checked once on a real iPhone.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "InstallPrompt banner vs NotificationsBell panel", "issue": "The bottom 'Get the Pinslib Owner/Library app' banner (z-[60], fixed above the bottom nav) sits on top of the lower part of the open notifications panel (panel z-50 inside the header z-40 stacking context). The last notification items are hidden behind it until the banner is dismissed. Hide the banner while the panel is open, or limit the panel's max-height to above the banner.", "selector": "[data-testid=install-prompt-banner] over [data-testid=notifications-panel]", "priority": "LOW"},
+      {"component": "Sonner toast at top-center on mobile", "issue": "The login success toast covers the header bell/install/tour buttons for about 4s after login (Playwright reported the click intercepted by li[data-sonner-toast]).", "selector": "li[data-sonner-toast]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Staff panel tabbar (360/390)", "issues": ["div.tabbar 'Team / Today's Register / Leaves' scrolls sideways (scrollWidth 395 vs clientWidth 334 at 360), so 'Leaves' is partly hidden until the user swipes. It is not cut off, but there is no hint that it scrolls."]},
+      {"screen": "Balance Sheet chart (LedgerPanel.js:150-151)", "issues": ["The 'Income vs Expense' chart uses min-w-[720px] inside overflow-x-auto, so only about Jan-Jun are visible on a phone and the rest needs a horizontal swipe. It is intentional, but could be read as content going off-screen."]},
+      {"screen": "Header at 360", "issues": ["The library name is cut to 'Pinsec ...' and 'OWNER CONSOLE'/'STUDENT PORTAL' wraps to two lines because there are now 5 icon buttons (bell, install, tour, avatar, logout)."]},
+      {"screen": "Fee Ledger cards", "issues": ["In the STUDENT row the name and LIB code are spread apart by justify-between (name in the middle, code on the right)."]},
+      {"screen": "Balance Sheet filter / Fee Ledger month", "issues": ["Uses the browser's native month input (type=month) instead of a shadcn picker. On mobile Chromium it shows '--------- ----' when empty."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(Low) Keep the install-prompt-banner from covering the open notifications-panel on mobile.",
+    "(Low) Optionally make the Staff tabbar fit or wrap at 360 and give the Balance Sheet chart a mobile layout, so nothing needs a horizontal swipe.",
+    "(Low) Check the notifications panel once on a real iPhone Safari. It uses position:fixed with top-full and relies on the header's backdrop-filter being its containing block."
+  ],
+  "critical_code_review_comments": [
+    "NotificationsBell panel: 'fixed ... top-full' only works because .app-header has backdrop-blur (backdrop-filter creates the containing block). If someone removes backdrop-blur from .app-header, the panel would jump to top:100vh and be off-screen. Safer: use top-[calc(env(safe-area-inset-top)+64px)] or compute the top from the header rect.",
+    "InstallAppButton and InstallPrompt duplicate isIOS/isStandalone/APK-path logic. Extract a shared helper.",
+    "InstallAppButton registers a module-level beforeinstallprompt listener with no cleanup, which is fine for a single SPA load. InstallPrompt does not use deferredPrompt, so Android users only get the APK in the banner."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% of requested checks passed (minor design notes only)"},
+  "seed_data_creation": "None. Only read-only response interception (phone injection, payments=[] for the empty-state check).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "To get past sheeba's phone gate, intercept **/api/auth/me and **/api/auth/login with route.fetch, add user.phone and fulfill. Skip the tour via [data-testid=tour-skip]. Use JS element.click() for header buttons right after login because the sonner toast intercepts pointer events. Owner mobile nav: admin-bottom-{seats,students,approvals,fees,more} and admin-drawer-item-{id}. Student: student-bottom-{overview,messages,complaints,review}. Overflow check: scan for elements whose rect is outside innerWidth and not clipped by an ancestor with overflow, plus overflow-x:auto scrollers."
+}

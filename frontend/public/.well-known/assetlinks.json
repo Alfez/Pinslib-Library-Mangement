@@ -1,0 +1,18 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.pinslib.library",
+      "sha256_cert_fingerprints": ["45:EF:37:47:03:49:06:88:E0:50:B7:DF:0B:92:B4:DF:98:57:00:07:89:49:33:C2:BE:48:2F:DE:19:7E:87:48"]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.pinslib.owner",
+      "sha256_cert_fingerprints": ["45:EF:37:47:03:49:06:88:E0:50:B7:DF:0B:92:B4:DF:98:57:00:07:89:49:33:C2:BE:48:2F:DE:19:7E:87:48"]
+    }
+  }
+]

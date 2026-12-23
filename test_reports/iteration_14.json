@@ -1,0 +1,38 @@
+{
+  "summary": "Retested the iteration-13 fixes for owner-set fees and EMI. Backend: /app/backend/tests/test_owner_fee_plans.py now has the 35 original tests plus 13 new regression tests, and all 48 pass. Race tests were repeated 3 more times and passed each time. During the first repeat, test_concurrent_monthly_generation_no_duplicates failed once: concurrent generate-invoices calls returned HTTP 500 with a DuplicateKeyError. Both upserts used the same deterministic monthly fee_id, but ensure_student_fees did not catch the duplicate-key error. I fixed this (see updated_files), and the concurrent tests have not failed since. Verified: 8 parallel manual RECEIPT calls give one 200, one PAID row with fee_id monthly_<uid>_<YYYY-MM>, and one income row. Manual ADVANCE calls racing generate-invoices (3 rounds) always leave exactly one row: if the manual call wins, the row is PAID with one income row; if generation wins, it is PENDING with no income. Generate-invoices and POST /api/fees racing each other never return 500. Student numbers stay unique with 6 parallel Add Student calls and 4 parallel approvals. A self-supplied student_number at registration is ignored. Changing a fee from 0 to a positive amount immediately creates the current month's invoice, for both owner and super-admin. Correcting a fee to 0 leaves a row that cannot be paid by owner or manager: it returns 400, with no receipt and no income row. Edits to phone or name only, or sending an unchanged monthly_fee, keep a legacy unpaid amount that differs from the fee (450 vs 500), for both owner and super-admin. A legacy null-fee student can save phone and purpose without entering a fee. pending_dues in GET /api/students ignores a fee row from another library. Frontend (Playwright): with Asia/Kolkata timezone and the clock fixed at 2027-01-01 02:00 IST (2026-12-31 20:30 UTC), every date default uses the local date: approval joining dates (including the reinstated applicant whose old date was 2026-06-01), the Add Student joining date, the invoice month, and the manual Receipt and Advance months. The owner's StudentDetailModal and the PlatformConsole editor leave monthly_fee out of the request when it is unchanged, for legacy null-fee, monthly and EMI students. EMI students have no fee input, the plan summary is shown, and the plan and amounts are unchanged in the DB. Ledger and detail amounts show two decimals, and the 0 row shows 'No payment due' with no pay button. Record Cash is disabled and shows 'Recording...' while the request is in flight, and a second click does not send another payment. At mobile width 390, the label 'EMI 4/4 · Total Rs 1500.00' is not clipped, an EMI approval works, the ledger and approvals have 0px horizontal overflow, and the student portal shows the EMI summary and 3 rows. No page errors. All TEST data was purged; the DB is back to 51 users, 216 fees, 22 ledger rows and 11 libraries.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/fees/generate-invoices (core/student_fees.ensure_student_fees)", "issue": "FIXED BY TESTER: concurrent upserts on the same deterministic fee_id sometimes raised an uncaught DuplicateKeyError, which returned HTTP 500 (seen once in about 4 runs). No duplicate rows were created. The error is now caught and the row is skipped."},
+      {"endpoint": "POST /api/fees (create_fee)", "issue": "FIXED BY TESTER: insert_one with the deterministic fee_id could return 500 under a race. It now returns 409."},
+      {"endpoint": "PUT /api/students/{id} and PUT /api/platform/students/{id}/details", "issue": "The current-month invoice after a fee change uses the UTC date. Between 00:00 and 05:30 IST on the 1st of a month, the invoice is created for the previous month and dated in it. Consider using the library's local timezone (Asia/Kolkata)."},
+      {"endpoint": "POST /api/fees/manual", "issue": "due_date is hardcoded to <month>-05, which can be before the student's joining date. This is cosmetic."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "StudentDetailModal fee table", "issue": "The 'Mark Paid' button is not disabled while the request is in flight; only the ledger's Record Cash button is. The backend CAS prevents double income, but a second click shows an error toast.", "selector": "[data-testid^='detail-mark-paid-']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "StudentDetailModal info tiles", "issues": ["Outstanding and Total Paid use raw numbers ('Rs 0', 'Rs 1000') while the invoice rows use toFixed(2). Format them the same way."]},
+      {"screen": "PlatformConsole subscriptions", "issues": ["The period default uses new Date().toISOString().slice(0,7), which shows the UTC month in early-morning IST. This is not part of the fee feature."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_owner_fee_plans.py", "/app/test_reports/pytest/iteration14.xml"],
+  "action_items": [
+    "Optional: compute 'today' in update_student and update_student_details with the IST or library timezone instead of UTC",
+    "Optional: disable detail-mark-paid while its request is in flight, and format Outstanding and Total Paid with two decimals"
+  ],
+  "critical_code_review_comments": [
+    "ensure_student_fees / create_fee: catch DuplicateKeyError on deterministic IDs (applied)",
+    "approve_student allocates a student_number before the CAS update, so a lost concurrent approval uses up a sequence number. The result is gaps, not duplicates, which is acceptable",
+    "update_student_details (super-admin) looks students up by user_id only, with no library scoping. This is expected for a super-admin"
+  ],
+  "updated_files": ["/app/backend/core/student_fees.py", "/app/backend/api/fees.py", "/app/backend/tests/test_owner_fee_plans.py"],
+  "success_rate": {"backend": "100% (48/48 after fix; 1 intermittent 500 found and fixed)", "frontend": "100%"},
+  "seed_data_creation": "Only temporary TEST_ tenants (A, B, UI14) were created via register-owner and purged through the super-admin library delete. No permanent accounts or real data were modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_owner_fee_plans.py (xdist from pytest.ini, about 40s, self-cleaning). Class TestIteration14 covers the races, the 0-to-positive fee change, the 0-fee pay guard, legacy unchanged edits, the null-fee phone edit and tenant-scoped pending_dues. For UI: the setup script was in /tmp (not kept); ui_fee_fixture.py is still available. Dismiss the onboarding tour with [data-testid=tour-skip]. On mobile use admin-bottom-* and student-bottom-* nav. Simulate the IST timezone with browser.new_context(timezone_id='Asia/Kolkata') plus page.clock.install."
+}

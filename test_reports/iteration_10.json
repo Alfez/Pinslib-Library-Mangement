@@ -1,0 +1,34 @@
+{
+  "summary": "Frontend-only test of the mobile app-style layout (390x800) and desktop (1920) for owner sheeba@pinsecacademy.com and student student@demo.com. READ-ONLY: nothing was approved, rejected, deactivated, removed, saved or sent. Passed: the admin bottom nav (seats/students/approvals/fees/more) switches sections and sets aria-current on the active one; More opens admin-drawer with all 14 items, picking one closes the drawer and turns More orange (#C2410C); on mobile there is no admin-tab-* bar and no drawer trigger; the pending list no longer renders above the tabs; the Approvals section shows approvals-empty (the real library has 0 pending); with /api/students/pending mocked to 2 records via page.route, the approvals-alert banner showed on Seats and Fees, tapping it opened Approvals, the banner was hidden there and the 2 pending rows rendered, and a badge of 2 showed in the bottom nav and the drawer (approve/reject routes were blocked during the mock); mobile Students shows 42 student cards with name, ID, shift, seat, dues, fee, call and WhatsApp buttons, View profile and actions, and 0 table rows; view-student opens student-detail-modal; the last card sits above the bottom nav (702 vs nav top 738); no horizontal overflow; on desktop all 14 admin-tab-* wrap onto 2 rows with no horizontal scroll, admin-tab-billing is visible and clickable, there is no bottom nav and the Students table has 42 rows; the install banner card ends at y=731, just above the nav (738), for owner and student; toasts show at top-center on mobile; the student bottom nav switches tabs in green (#047857) and on desktop shows the student-tab-* bar with no bottom nav; the Fee Reminders modal opens on mobile; SEO and public pages load with no overflow and no bottom nav. FAILED: the stats tiles show on every section on mobile, not only on Seats.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminDashboard stats bar (mobile)", "issue": "admin-stats-bar (4 tiles, about 270px tall) shows on every mobile section: Students, Approvals, Fees, More items. The spec says Seats only. Line ~131 uses only `{!isStaff && (`. It should be `{!isStaff && (!isMobile || activeTab === 'seats') && (`.", "selector": "[data-testid='admin-stats-bar']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Owner mobile Students cards", "issues": ["The 'View profile' text button in each card has no data-testid. Only the name area (view-student-<id>) has one."]},
+      {"screen": "Student mobile Complaints / fee history", "issues": ["These are still desktop tables that scroll sideways inside the card. The empty text 'No complaints against y...' and the status column of the fee table are cut off at 390px. Consider cards here, as was done for the owner Students list."]},
+      {"screen": "Mobile toasts", "issues": ["The top-center 'Welcome back' toast covers the app header and, if opened right away, the drawer header for about 4s. This is only a small annoyance."]},
+      {"screen": "Student detail modal", "issues": ["Pressing Escape does not close student-detail-modal; only the X button does. This was most likely already the case before this change."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "HIGH: AdminDashboard.js: show admin-stats-bar on mobile only when activeTab === 'seats', e.g. `{!isStaff && (!isMobile || activeTab === 'seats') && (...)}`",
+    "Add data-testid to the 'View profile' button in the mobile student card (e.g. view-profile-btn-<id>)",
+    "Optional: StudentDashboard Toaster uses window.innerWidth, which does not update on resize. Use the useIsMobile() hook, as AdminDashboard does.",
+    "Optional: CreditHistory: use `data.libraries?.map` so the whole admin tree cannot crash. It has no error boundary, and a bad payload blanked the page during the mocked test."
+  ],
+  "critical_code_review_comments": [
+    "AdminDashboard.js is 743 lines (over 700). Split StudentDirectory, FeeLedger and ManualFeeModal into separate files.",
+    "pendingCount is polled in two places at once: AdminDashboard every 30s and PendingApprovals every 20s while the Approvals tab is open.",
+    "The suspended branch still uses Toaster position='bottom-right' on mobile."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "95% (1 failed spec item: stats tiles shown on all sections on mobile)"},
+  "seed_data_creation": "None. The pending-approvals state was simulated with Playwright page.route mocks only. Nothing was written to the database.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The real library has 0 pending approvals, so mock /api/students/pending AND /api/students/*/credit-history (mock it as an object {matched_records:0, libraries:[]}, not an array) to test the alert banner and badge. The student list holds leftover TEST_ students from earlier runs (TEST Rejoin V2, TEST Reinst, TEST UI Removed, Rejoin Test 2). They were not created in this iteration. Customer data is read-only."
+}

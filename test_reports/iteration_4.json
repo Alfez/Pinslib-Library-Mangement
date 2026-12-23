@@ -1,0 +1,25 @@
+{
+  "summary": "Frontend-only branding verification for PINSLIB. Verified document.title='PINSLIB' on landing, login, public library (/library/PINSEC-4821), attend (/attend/INVALID branded shell), staff-attend branded shell, admin (owner sheeba), student portal, and platform master console (superadmin). Confirmed BrandLogo renders /pinslib-logo.png (complete=true, naturalWidth=512) on all 8 testids: landing-brand-logo, login-brand-logo, public-library-brand-logo, attend-brand-logo, staff-attend-brand-logo, admin-brand-logo, student-brand-logo, platform-brand-logo. Verified favicon assets & sizes: favicon.ico?v=pinslib-1 (200 image/x-icon), favicon-16x16.png (16x16), favicon-32x32.png (32x32), apple-touch-icon.png (180x180), pinslib-icon-192.png (192x192), pinslib-icon-512.png (512x512), pinslib-logo.png (512x512). manifest.json name/short_name=PINSLIB with correct icon urls. HTML head has all icon/apple-touch/manifest links plus apple-mobile-web-app-title=PINSLIB. No old book icon observed in brand slots; gold/navy emblem consistent across pages. Mobile viewport 390px on landing had no horizontal overflow (docW=winW=390). Title stayed PINSLIB after reload on platform. No PDF/tenant-logo files were touched.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Login page", "issues": ["Toggle buttons 'New student? Register with your library code', 'Own a library? Create your library account' and 'Continue with Google' are rendered with type='submit' inside the form. This causes them to submit the sign-in form if the user presses Enter with focus on them. Not related to branding but noticed while testing; recommend type='button'."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "BrandLogo.js is clean and reused across pages; consider passing loading='lazy' below-the-fold and decoding='async' to avoid render blocking, and setting explicit width/height style rather than only HTML attributes to preserve aspect on all layouts.",
+    "index.html: three login-form buttons declared as type='submit' (login page) trigger inadvertent form submission on Enter; suggest type='button' for the toggle/Google buttons in Login.js."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped)", "frontend": "100%"},
+  "test_credentials": "Read from /app/memory/test_credentials.md (Owner sheeba@pinsecacademy.com/Admin@123!, student@demo.com/Student@123!, superadmin@bibliothecapro.com/Platform@2026!). All valid.",
+  "seed_data_creation": "None. No business data modified.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Branding request fully verified. All 8 BrandLogo testids present with 512x512 naturalWidth. Title PINSLIB globally. Favicon and manifest OK. Non-branding note: login-page secondary buttons still have type='submit' (out-of-scope observation).",
+  "rca of the issue": "N/A — no bugs found in the requested branding scope."
+}

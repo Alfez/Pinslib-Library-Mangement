@@ -1,0 +1,38 @@
+{
+  "summary": "Tested mandatory mobile numbers and the new super-admin login tracking. Backend: 17/17 pytest passed (tests/test_phone_and_login_tracking.py). Owner sign-up without a phone returns 422 and with '123' returns 400 with the expected message. Student register and owner create/update student reject invalid phones with 400 and save valid ones as '+91 XXXXXXXXXX'. A successful login sets last_login_at, increments login_count and adds a login_events row. A failed login adds nothing. GET /platform/logins is super-admin only (401 without a session, 403 for an owner), returns newest first with all requested fields, filters by role and leaves out SUPER_ADMIN. The overview's owner data includes phone, last_login_at and login_count, and each library has created_at. PUT /auth/phone requires a session and validates the number. Frontend: the owner and student sign-up mobile fields have the required attribute (also with /login?mode=owner). The test student sees the blocking gate on /student: '123' shows the error, '9876543210' saves via PUT 200 ('+91 9876543210'), and the gate is gone, also after a reload. The gate appears for owner sheeba on /admin, an invalid number shows the error, and Esc does not close it. No number was saved for her. Super admin /platform shows the Registered, Owner Last Login (+count) and owner mobile / red 'No mobile' columns with the correct testids. The Login Activity tab and its Owners/Staff/Students/All filters work. No real data was changed. All TEST_ owners, libraries and students I created were deleted by id, along with their sessions, notifications and login_events.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "_record_login / GET /api/platform/logins", "issue": "The phone is copied onto the login event when the person logs in. A user who adds their number through the gate right after logging in still shows '—' for that login, which is what happened to test_nophone_student. Suggest adding the current users.phone in /logins, or using it when the event's phone is empty."},
+      {"endpoint": "PUT /api/platform/students/{id}/details, PUT /api/platform/libraries/{id}/details", "issue": "These super-admin edits do not call require_phone. Invalid or empty phones can be saved, and an empty one would bring the gate back for that student."},
+      {"endpoint": "legacy data", "issue": "Some existing owner phones are not in the new format ('9425802040', '+919812345678'). '+911234567890' would fail validation today. These are shown as-is, nothing is broken, but formats are mixed."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Login Activity tab", "issue": "Data is loaded once when the console opens. There is no refresh button, so new logins only appear after reloading the page.", "affected_selectors": ["platform-logins"]}
+    ],
+    "design_issues": [
+      {"screen": "PhoneRequiredGate", "issues": ["The modal has no Logout / 'Not you?' option. A user who logged into the wrong account cannot get out without adding a number."]},
+      {"screen": "Login Activity device column", "issues": ["The user agent check only knows Android, iPhone, Windows and Mac. Linux and headless browsers show as 'Other'. Cosmetic."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_phone_and_login_tracking.py", "/app/test_reports/pytest/iteration_11.xml"],
+  "action_items": [
+    "Optional: show the user's current phone in the /platform/logins response when the event has none",
+    "Optional: call require_phone in the super-admin student and library detail PUTs",
+    "Optional: add a logout link to PhoneRequiredGate",
+    "Clean up: test_nophone_student@example.com now has phone '+91 9876543210' (saved during the gate test, as allowed)"
+  ],
+  "critical_code_review_comments": [
+    "login_events has no index on 'at' or 'role'. Add one before the collection grows.",
+    "PhoneRequiredGate only covers ADMIN and STUDENT. STAFF are not asked for a number, which is fine for this request."
+  ],
+  "updated_files": ["/app/backend/tests/test_phone_and_login_tracking.py"],
+  "success_rate": {"backend": "100% (17/17)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "TEST_ owner + library + 2 TEST students were created by the pytest fixture and deleted by id at teardown. My logins as sheeba, the super admin and the test student added login_events rows and raised their login_count, which is the expected effect of the feature.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with: cd /app/backend && REACT_APP_BACKEND_URL=... MONGO_URL=mongodb://localhost:27017 DB_NAME=test_database pytest tests/test_phone_and_login_tracking.py -n 0. The fixture creates and deletes its own TEST_ owner and library. sheeba still has no phone. Do not save one for her."
+}

@@ -1,0 +1,52 @@
+{
+  "short_name": "Pinslib",
+  "name": "Pinslib Library",
+  "icons": [
+    {
+      "src": "favicon.ico?v=pinslib-2",
+      "sizes": "64x64 48x48 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "pinslib-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pinslib-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pinslib-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "start_url": "/login?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#C2410C",
+  "background_color": "#FBF9F5",
+  "description": "Manage your library — seats, students, staff, fees and balance sheet in one console.",
+  "categories": ["business", "education", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Owner Console",
+      "short_name": "Console",
+      "url": "/admin",
+      "icons": [{ "src": "pinslib-icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Student Portal",
+      "short_name": "Student",
+      "url": "/student",
+      "icons": [{ "src": "pinslib-icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

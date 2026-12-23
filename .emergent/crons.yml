@@ -1,0 +1,16 @@
+crons:
+  - name: auto-shift-cleanup
+    description: "Releases seats of a finished shift every hour so the next shift can use them"
+    cron: "0 * * * *"
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    endpoint: "{{BASE_URL}}/api/cron/shift-cleanup"
+    method: POST
+    enabled: true
+  - name: fee-reminders
+    description: "Notifies students in-app 3 days before their monthly library fee is due"
+    cron: "30 3 * * *"
+    timezone: "Asia/Kolkata"
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    endpoint: "{{BASE_URL}}/api/cron/fee-reminders"
+    method: POST
+    enabled: true

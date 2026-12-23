@@ -1,0 +1,33 @@
+{
+  "summary": "Backend-only verification of the new @app.on_event('startup') _ensure_super_admin auto-seed in /app/backend/server.py. Added /app/backend/tests/test_super_admin_seed.py with 3 new pytest cases covering fresh-DB recreation, idempotency across 2 restarts (hashed_password and user_id unchanged, no duplicate docs), and login-invalid/valid + /me flow. All 3 new tests PASS. Full regression of the previous CORS + 4-role auth suite (test_cors_and_auth.py) also PASSES 21/21 (run serially with -n 0). Overall: 24/24 backend tests pass.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_super_admin_seed.py",
+    "/app/backend/tests/test_cors_and_auth.py",
+    "/app/test_reports/pytest/super_admin_seed_results.xml",
+    "/app/test_reports/pytest/cors_auth_results.xml"
+  ],
+  "action_items": [
+    "None. Auto-seed is working correctly. Once main agent redeploys to production (pinslib.in), the fresh production DB will auto-create the SUPER_ADMIN user on FastAPI startup and Alfez@pinsecacademy.com / Alfez@123 login will succeed."
+  ],
+  "critical_code_review_comments": [
+    "server.py _ensure_super_admin correctly guards with `if await db.users.find_one(...): return` before insert -- idempotent and does not overwrite an existing user's hashed_password (verified by capturing hash before restart and comparing after 2 restarts).",
+    "SUPER_ADMIN_PASSWORD is hardcoded in server.py (line 89). Fine for bootstrap seed but ideally should come from an env var (SUPER_ADMIN_BOOTSTRAP_PASSWORD) so rotating it doesn't require a code change. Low priority.",
+    "startup_event wraps _ensure_super_admin in try/except and only logs on failure -- good, means a DB blip at startup won't crash the app.",
+    "Bcrypt hash produced starts with $2b$ (verified). is_active=True, status=ACTIVE, approval_status=APPROVED all set, so login and /platform authorization checks work end-to-end."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_super_admin_seed.py (new)"
+  ],
+  "success_rate": {"backend": "100% (24/24)", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "All 4 role credentials from /app/memory/test_credentials.md verified working (Alfez@pinsecacademy.com/Alfez@123, sheeba@pinsecacademy.com/Admin@123!, mira@pinsec.demo/Mira@123!, student@demo.com/Student@123!).",
+  "seed_data_creation": "test_fresh_db_recreates_super_admin deletes then re-seeds Alfez@pinsecacademy.com via backend restart (final state: user present with fresh hash). test_register_owner_new_email creates a TEST_owner_<uuid>@example.com library per run (not cleaned up -- cheap).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Preview URL: value of REACT_APP_BACKEND_URL in /app/frontend/.env. test_super_admin_seed.py restarts the backend via supervisorctl -- MUST be run with `-n 0` (serial), otherwise pytest-xdist parallel workers running other test modules will see transient 502 Bad Gateway from Cloudflare during the restart window. This is documented in the module docstring. To reproduce the fresh-DB scenario manually: `mongo test_database --eval 'db.users.deleteOne({email:\"Alfez@pinsecacademy.com\"})'` then `sudo supervisorctl restart backend` -- the user auto-reappears with a fresh $2b$ bcrypt hash within ~2s.",
+  "rca of the issue": "Original prod bug: production Mongo DB never had the Alfez@pinsecacademy.com super admin because the credential-change migration ran only against preview DB. Fix (already in server.py): _ensure_super_admin() runs on every FastAPI startup and idempotently inserts the user if missing. Verified by (a) deleting the user, restarting backend, and confirming the user is recreated with role=SUPER_ADMIN + valid bcrypt $2b$ hash + is_active=True, (b) restarting twice and confirming hashed_password / user_id are unchanged and no duplicate doc exists, (c) POST /api/auth/login with correct creds returns 200 + user.role=SUPER_ADMIN, wrong password returns 401 detail='Invalid credentials', and GET /api/auth/me on the resulting session returns role=SUPER_ADMIN. No further code change required -- next production deploy will self-heal."
+}

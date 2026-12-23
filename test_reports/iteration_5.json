@@ -1,0 +1,32 @@
+{
+  "summary": "Backend-only test of CORS preflight fix + auth flows on preview URL. 21/21 pytest cases pass. CORS preflight is correctly handled for all real user-facing origins (pinslib.in, www.pinslib.in, sub.pinslib.in via regex, libtrack-central.emergent.host, tenant1.emergent.host via regex, localhost:3000). Disallowed origins are NOT echoed back. register-owner (create + duplicate), login for Super Admin/Owner/Manager/Student, invalid-password 401, and /me all work. One credential in the review_request was wrong (Mira used 'Staff@123!' but real seeded password is 'Mira@123!' per /app/memory/test_credentials.md) — test uses the correct one.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "OPTIONS *", "issue": "Cloudflare edge returns HTTP 400 for OPTIONS preflight when Origin == same host as backend (libtrack-central.preview.emergentagent.com) or when Origin is an unresolvable subdomain of preview.emergentagent.com. This is a CF/ingress layer behavior, not an application bug (browsers do not send preflight for same-origin requests, so real users are unaffected). Confirmed by curl -D - showing 'server: cloudflare' with our access-control-allow-* headers still present."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_cors_and_auth.py",
+    "/app/test_reports/pytest/cors_auth_results.xml"
+  ],
+  "action_items": [
+    "Review request had wrong Manager password ('Staff@123!'); correct value from test_credentials.md is 'Mira@123!'. If the frontend or any downstream doc uses 'Staff@123!', update it.",
+    "The CORS code change works. Once user redeploys pinslib.in, browser preflights from https://pinslib.in and https://www.pinslib.in will succeed (verified against preview backend).",
+    "No further code changes needed for the reported bug."
+  ],
+  "critical_code_review_comments": [
+    "server.py CORS config is defensive and correct: hardcoded prod origins + regex + credentials + wildcard methods/headers. Good.",
+    "OwnerRegister schema uses fields name/email/password/library_name/phone — request body must match; frontend must send these exact keys, not 'owner_name'/'owner_email' (verify frontend RegisterOwner form uses matching field names).",
+    "server.py line 42-51: dynamically appending REACT_APP_BACKEND_URL to allow_origins by reading /app/frontend/.env is fine in this sandbox but is a no-op in the deployed container (frontend/.env is not mounted the same way). Not a bug, just noise; safe to keep."
+  ],
+  "updated_files": ["/app/backend/tests/test_cors_and_auth.py"],
+  "success_rate": {"backend": "100%", "frontend": "N/A (not tested per request)"},
+  "test_credentials": "Used credentials from /app/memory/test_credentials.md (Mira@123! not Staff@123!). All 4 role logins succeed.",
+  "seed_data_creation": "test_register_owner_new_email creates a TEST_owner_<uuid>@example.com library per run (not cleaned up — cheap, but if repeated could bloat DB).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Preview URL: https://libtrack-central.preview.emergentagent.com. Preflight from same-origin (=preview URL itself) returns 400 at CF — this is expected and NOT an app bug. Test file at /app/backend/tests/test_cors_and_auth.py can be re-run any time. If seed passwords change, only edit LOGIN_CASES in that file.",
+  "rca of the issue": "Original prod bug RCA (per main agent): CORS_ORIGINS secret on pinslib.in deployment did not include https://pinslib.in, causing OPTIONS preflight to be rejected → browser saw net::ERR / no response → frontend fallback toast 'Could not create your library' / 'Login failed'. Fix in /app/backend/server.py adds pinslib.in origins to a hardcoded list AND adds allow_origin_regex for *.pinslib.in, *.emergent.host, *.preview.emergentagent.com. Verified on preview: OPTIONS from https://pinslib.in and https://www.pinslib.in returns 200 with access-control-allow-origin echoed and allow-credentials=true. Once user redeploys pinslib.in, real-user register/login will work."
+}

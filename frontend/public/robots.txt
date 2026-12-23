@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /student
+Disallow: /platform
+Disallow: /auth/
+Disallow: /attend/
+Disallow: /staff-attend/
+Disallow: /api/
+Allow: /api/public/sitemap.xml
+
+Sitemap: https://pinslib.in/sitemap.xml
+Sitemap: https://pinslib.in/api/public/sitemap.xml

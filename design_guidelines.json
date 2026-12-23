@@ -1,0 +1,47 @@
+{
+  "project_overview": {
+    "scope": "Design blueprint ONLY for a new Daily Mock Test Promotional Card in the EXISTING Pinslib student dashboard.",
+    "target_file": "/app/frontend/src/pages/student/StudentDashboard.js",
+    "theme": "Light theme matching Pinslib's warm paper aesthetic (#FBF9F5 background, Cormorant Garamond / Plus Jakarta Sans fonts, warm borders #E7E2D7)."
+  },
+  "design_decisions": {
+    "component_name": "DailyMockTestPromoCard",
+    "placement": "In StudentDashboard.js overview tab, placed inside the right column (lg:col-span-2) right at the top of the space-y-6 container or as a featured banner card.",
+    "card_styling": {
+      "background": "bg-gradient-to-br from-[#ECFDF5] via-white to-[#FFF7ED] border border-[#047857]/20 rounded-2xl p-5 sm:p-6 shadow-[0_2px_12px_rgba(4,120,87,0.06)] relative overflow-hidden",
+      "badge": "bg-[#047857] text-white text-[10px] font-mono tracking-wider px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 font-bold uppercase",
+      "price_tag": "text-2xl sm:text-3xl font-serif font-bold text-[#047857] flex items-baseline gap-1",
+      "cta_button": "btn-student w-full sm:w-auto px-6 py-3 font-semibold flex items-center justify-center gap-2 shadow-sm hover:shadow-md transition-all text-white bg-[#047857] hover:bg-[#065F46] rounded-xl"
+    },
+    "typography": {
+      "heading": "font-serif text-xl sm:text-2xl font-bold text-[#1E1A15]",
+      "subheading": "text-sm text-[#575146] mt-1",
+      "feature_list": "text-xs sm:text-sm text-[#575146] flex items-center gap-2 font-medium"
+    },
+    "key_copy_and_features": [
+      "1 Daily Timed Mock Test",
+      "₹19 / Month Subscription",
+      "100% Ad-Free Learning Experience",
+      "Instant Scoring, Analytics & Detailed Answer Reviews"
+    ],
+    "disallowed_claims": "DO NOT mention Aakash Institute or Unacademy names or logos (unconfirmed partnership). Use generic phrases like 'Expert-Crafted Practice Series'.",
+    "outbound_link": {
+      "url": "https://mocktest.pinslib.in/dashboard",
+      "target": "_blank",
+      "rel": "noopener noreferrer",
+      "cta_text": "Start Daily Mock Test — ₹19/mo"
+    }
+  },
+  "implementation_instructions": {
+    "component_code_structure": "Construct as a clean, responsive React component in JS format for StudentDashboard.js.",
+    "required_data_testids": {
+      "card_container": "data-testid=\"mocktest-promo-card\"",
+      "badge": "data-testid=\"mocktest-promo-badge\"",
+      "title": "data-testid=\"mocktest-promo-title\"",
+      "price": "data-testid=\"mocktest-promo-price\"",
+      "cta_button": "data-testid=\"mocktest-promo-cta\"",
+      "feature_list": "data-testid=\"mocktest-promo-features\""
+    },
+    "general_ui_ux_guidelines": "Ensure high contrast, mobile responsiveness, explicit hover state styling,Lucide icons (Sparkles, Check, ExternalLink, ShieldCheck), and data-testid attributes for automated testing."
+  }
+}
